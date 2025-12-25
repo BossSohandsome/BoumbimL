@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🎁 Stephanie Merry Christmas</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            background: linear-gradient(to bottom, #0a1929 0%, #1a3a52 50%, #2d5f7a 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            touch-action: none; /* ป้องกันการเลื่อนหน้าจอปกติบนมือถือ */
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        /* ปุ่มควบคุมเพลง */
+        .music-control {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border: 2px solid #FFD700;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.4);
+            transition: all 0.3s ease;
+            font-size: 24px;
+        }
+
+        .music-control.playing {
+            animation: spin 4s linear infinite;
+            background: rgba(255, 215, 0, 0.3);
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* กล่องของขวัญ */
+        .gift-container {
+            position: relative;
+            z-index: 10;
+            cursor: grab;
+            transition: transform 0.2s ease;
+        }
+
+        .gift-container:active {
+            cursor: grabbing;
+        }
+
+        .gift-box {
+            width: min(280px, 75vw);
+            height: min(280px, 75vw);
+            position: relative;
+            transform-style: preserve-3d;
+            transition: all 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        .gift-box.opened {
+            transform: scale(0) translateY(100px);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .box-bottom, .box-top {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #c41e3a 0%, #8b0000 100%);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .box-top {
+            z-index: 2;
+            transform-origin: top;
+            transition: transform 0.6s ease-out;
+            will-change: transform;
+        }
+
+        .ribbon-v, .ribbon-h {
+            position: absolute;
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            z-index: 3;
+        }
+
+        .ribbon-v { width: 20%; height: 100%; left: 40%; top: 0; }
+        .ribbon-h { width: 100%; height: 20%; left: 0; top: 40%; }
+
+        .bow {
+            position: absolute;
+            top: -15%;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 4;
+        }
+
+        .bow::before, .bow::after {
+            content: '';
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            border-radius: 50% 50% 0 50%;
+        }
+
+        .bow::before { transform: rotate(-45deg); left: -35px; }
+        .bow::after { transform: rotate(45deg); right: -35px; }
+
+        /* ข้อความและเอฟเฟค */
+        .name-container {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            z-index: 30;
+            opacity: 0;
+            transition: all 1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-align: center;
+            width: 100%;
+        }
+
+        .name-container.show {
+            transform: translate(-50%, -50%) scale(1);
+            opacity: 1;
+        }
+
+        @import url('https://fonts.googleapis.com/css2?family=Pacifico&family=Dancing+Script:wght@700&family=Great+Vibes&display=swap');
+
+        .name-text {
+            font-size: min(80px, 15vw);
+            font-family: 'Great Vibes', cursive;
+            background: linear-gradient(45deg, #FFD700, #FF69B4, #FFD700);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradientShift 3s linear infinite;
+        }
+
+        .subtitle {
+            font-size: min(30px, 6vw);
+            font-family: 'Pacifico', cursive;
+            color: #FFD700;
+            margin-top: 10px;
+            text-shadow: 0 0 15px rgba(255, 215, 0, 0.6);
+        }
+
+        .character-selector {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 50;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(10px);
+            padding: 10px;
+            border-radius: 40px;
+            display: flex;
+            gap: 8px;
+            max-width: 95vw;
+            overflow-x: auto;
+        }
+
+        .character-btn {
+            min-width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255, 255, 255, 0.1);
+            cursor: pointer;
+            font-size: 20px;
+            transition: 0.3s;
+        }
+
+        .character-btn.active {
+            background: #FFD700;
+            transform: scale(1.1);
+        }
+
+        .instructions {
+            position: fixed;
+            top: 100px;
+            color: white;
+            text-align: center;
+            width: 100%;
+            z-index: 15;
+            font-size: 20px;
+            text-shadow: 0 0 10px gold;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @keyframes gradientShift { to { background-position: 200% center; } }
+        
+        .particle { position: absolute; pointer-events: none; border-radius: 50%; }
+    </style>
+</head>
+<body>
+
+    <audio id="bgMusic" loop>
+        <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+    </audio>
+
+    <div class="music-control" id="musicBtn">🎵</div>
+    <div class="instructions" id="hint">👆 เลื่อนฝากล่องขึ้นเพื่อเปิด!</div>
+
+    <canvas id="snow"></canvas>
+    <canvas id="stars"></canvas>
+
+    <div class="gift-container" id="giftContainer">
+        <div class="gift-box" id="giftBox">
+            <div class="box-bottom"></div>
+            <div class="box-top" id="boxTop">
+                <div class="ribbon-v"></div>
+                <div class="ribbon-h"></div>
+                <div class="bow"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="name-container" id="nameContainer">
+        <div class="name-text">Stephanie</div>
+        <div class="subtitle">✨ Merry Christmas ✨</div>
+    </div>
+
+    <div class="character-selector" id="selector">
+        </div>
+
+    <script>
+        const giftContainer = document.getElementById('giftContainer');
+        const boxTop = document.getElementById('boxTop');
+        const giftBox = document.getElementById('giftBox');
+        const bgMusic = document.getElementById('bgMusic');
+        const musicBtn = document.getElementById('musicBtn');
+        const snowCtx = document.getElementById('snow').getContext('2d');
+        const starsCtx = document.getElementById('stars').getContext('2d');
+
+        // --- ระบบสไลด์เปิดกล่อง ---
+        let startY = 0;
+        let isOpening = false;
+        let opened = false;
+
+        const handleStart = (e) => {
+            if(opened) return;
+            startY = e.touches ? e.touches[0].clientY : e.clientY;
+            isOpening = true;
+        };
+
+        const handleMove = (e) => {
+            if(!isOpening || opened) return;
+            const currentY = e.touches ? e.touches[0].clientY : e.clientY;
+            const diff = startY - currentY;
+
+            if(diff > 0) { // เลื่อนขึ้น
+                const move = Math.min(diff, 200);
+                boxTop.style.transform = `translateY(-${move}px) rotateX(-${move/2}deg)`;
+                
+                if(diff > 150) {
+                    completeOpening();
+                }
+            }
+        };
+
+        const handleEnd = () => {
+            if(!opened) {
+                isOpening = false;
+                boxTop.style.transform = `translateY(0) rotateX(0)`;
+            }
+        };
+
+        function completeOpening() {
+            opened = true;
+            isOpening = false;
+            boxTop.style.transform = `translateY(-500px) rotateX(-120deg)`;
+            boxTop.style.opacity = '0';
+            document.getElementById('hint').style.display = 'none';
+            
+            setTimeout(() => {
+                giftBox.classList.add('opened');
+                createExplosion();
+                document.getElementById('nameContainer').classList.add('show');
+                if(bgMusic.paused) toggleMusic();
+            }, 300);
+        }
+
+        giftContainer.addEventListener('mousedown', handleStart);
+        window.addEventListener('mousemove', handleMove);
+        window.addEventListener('mouseup', handleEnd);
+        giftContainer.addEventListener('touchstart', handleStart);
+        window.addEventListener('touchmove', handleMove);
+        window.addEventListener('touchend', handleEnd);
+
+        // --- ระบบเพลง ---
+        function toggleMusic() {
+            if (bgMusic.paused) {
+                bgMusic.play().catch(() => {});
+                musicBtn.classList.add('playing');
+            } else {
+                bgMusic.pause();
+                musicBtn.classList.remove('playing');
+            }
+        }
+        musicBtn.addEventListener('click', toggleMusic);
+
+        // --- ระบบหิมะ (Multi-select) ---
+        const emojis = ['❄️', '🌌', '🎅', '🐱', '🦌', '🐧', '🐑', '🐹', '🦫', '🎄'];
+        let activeEmojis = new Set(['❄️']);
+
+        const selector = document.getElementById('selector');
+        emojis.forEach(emoji => {
+            const btn = document.createElement('button');
+            btn.className = `character-btn ${activeEmojis.has(emoji) ? 'active' : ''}`;
+            btn.innerHTML = emoji;
+            btn.onclick = () => {
+                if(activeEmojis.has(emoji)) {
+                    if(activeEmojis.size > 1) activeEmojis.delete(emoji);
+                } else {
+                    activeEmojis.add(emoji);
+                }
+                btn.classList.toggle('active', activeEmojis.has(emoji));
+            };
+            selector.appendChild(btn);
+        });
+
+        // --- Canvas Animations ---
+        let width, height;
+        function resize() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            document.querySelectorAll('canvas').forEach(c => {
+                c.width = width;
+                c.height = height;
+            });
+        }
+        window.onresize = resize;
+        resize();
+
+        const flakes = Array(50).fill().map(() => ({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            s: Math.random() * 15 + 10,
+            v: Math.random() * 2 + 1,
+            char: ''
+        }));
+
+        function draw() {
+            snowCtx.clearRect(0,0,width,height);
+            starsCtx.clearRect(0,0,width,height);
+            
+            // Stars
+            starsCtx.fillStyle = '#FFD700';
+            for(let i=0; i<80; i++) {
+                starsCtx.globalAlpha = Math.random();
+                starsCtx.beginPath();
+                starsCtx.arc(Math.random()*width, Math.random()*height, 1, 0, 7);
+                starsCtx.fill();
+            }
+
+            // Snow
+            const currentList = Array.from(activeEmojis);
+            flakes.forEach(f => {
+                if(!f.char || Math.random() > 0.99) f.char = currentList[Math.floor(Math.random()*currentList.length)];
+                f.y += f.v;
+                if(f.y > height) f.y = -20;
+                snowCtx.font = `${f.s}px Arial`;
+                snowCtx.fillText(f.char, f.x, f.y);
+            });
+            requestAnimationFrame(draw);
+        }
+        draw();
+
+        function createExplosion() {
+            const container = document.body;
+            for(let i=0; i<100; i++) {
+                const p = document.createElement('div');
+                p.className = 'particle';
+                const color = `hsl(${Math.random()*360}, 100%, 50%)`;
+                p.style.background = color;
+                p.style.width = p.style.height = Math.random()*10+5+'px';
+                p.style.left = '50%'; p.style.top = '50%';
+                container.appendChild(p);
+                
+                const angle = Math.random() * Math.PI * 2;
+                const dist = Math.random() * 200 + 100;
+                p.animate([
+                    { transform: 'translate(0,0) scale(1)', opacity: 1 },
+                    { transform: `translate(${Math.cos(angle)*dist}px, ${Math.sin(angle)*dist + 200}px) scale(0)`, opacity: 0 }
+                ], { duration: 2000, easing: 'ease-out' }).onfinish = () => p.remove();
+            }
+        }
+    </script>
+</body>
+              </html>
+              
